@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Academy & Arena - Master Your Moves</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Learn chess, practice with an interactive coach, play against custom AI, and challenge players worldwide in a premium multiplayer lobby.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- chess.js for Chess Logic validation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  
+  <!-- PeerJS for WebRTC lobby matchmaking -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  
+  <link rel="stylesheet" href="index.css">
+</head>
+<body class="theme-space">
+  <!-- Dynamic background gradients -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="logo">
+        <i class="fa-solid fa-chess-knight logo-icon"></i>
+        <span class="logo-text">Chess<span>Academy</span></span>
+      </div>
+      
+      <div class="nav-links">
+        <button class="nav-btn active" data-tab="play">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>Play Arena</span>
+        </button>
+        <button class="nav-btn" data-tab="academy">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Academy</span>
+        </button>
+        <button class="nav-btn" data-tab="leaderboard">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Leaderboard</span>
+        </button>
+        <button class="nav-btn" data-tab="profile">
+          <i class="fa-solid fa-user"></i>
+          <span>Player Profile</span>
+        </button>
+      </div>
+
+      <!-- Quick Settings / Toggles -->
+      <div class="sidebar-footer">
+        <div class="theme-selector">
+          <label for="theme-select"><i class="fa-solid fa-palette"></i> Theme</label>
+          <select id="theme-select">
+            <option value="space">Midnight Space</option>
+            <option value="wood">Classic Wood</option>
+            <option value="forest">Emerald Forest</option>
+            <option value="neon">Cyberpunk Neon</option>
+          </select>
+        </div>
+        
+        <div class="settings-toggles">
+          <button id="sound-toggle" class="control-icon-btn" title="Toggle Sound">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+          <button id="coach-toggle-global" class="control-icon-btn" title="Toggle Coach Help">
+            <i class="fa-solid fa-brain"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- ================= PLAY ARENA VIEW ================= -->
+      <section id="play-view" class="tab-content active">
+        <!-- Game Mode Selection Panel -->
+        <div id="mode-selector" class="glass-panel mode-panel animate-fade-in">
+          <h2>Select Game Mode</h2>
+          <p class="section-subtitle">Chose how you want to play today</p>
+          
+          <div class="modes-grid">
+            <!-- Practice vs AI -->
+            <div class="mode-card" data-mode="ai">
+              <div class="mode-icon"><i class="fa-solid fa-robot"></i></div>
+              <h3>VS Computer</h3>
+              <p>Train against customizable AI bots with different playstyles and ELO levels.</p>
+              <div class="bot-avatars">
+                <span class="bot-preview badge-easy" title="Pawn Apprentice (ELO 800)">Pawn</span>
+                <span class="bot-preview badge-medium" title="Knight Errant (ELO 1200)">Knight</span>
+                <span class="bot-preview badge-hard" title="Tactical Bishop (ELO 1500)">Bishop</span>
+                <span class="bot-preview badge-pro" title="Grandmaster AI (ELO 2000)">GM</span>
+              </div>
+            </div>
+
+            <!-- Pass & Play -->
+            <div class="mode-card" data-mode="local">
+              <div class="mode-icon"><i class="fa-solid fa-people-arrows"></i></div>
+              <h3>Pass & Play</h3>
+              <p>Play with a friend locally on the same screen. Perfect for analysis and quick matches.</p>
+            </div>
+
+            <!-- Ranked Matchmaking -->
+            <div class="mode-card" data-mode="ranked">
+              <div class="mode-icon"><i class="fa-solid fa-bolt"></i></div>
+              <h3>Ranked Matchmaking</h3>
+              <p>Search for an opponent, climb the leaderboard, and earn ratings. (Simulated & instant).</p>
+              <div class="rating-display">
+                <span id="lobby-rating-val">ELO 1200</span>
+                <span id="lobby-rank-badge" class="rank-badge bronze">Bronze III</span>
+              </div>
+            </div>
+
+            <!-- Friend Room (WebRTC) -->
+            <div class="mode-card" data-mode="friend">
+              <div class="mode-icon"><i class="fa-solid fa-network-wired"></i></div>
+              <h3>Play with a Friend</h3>
+              <p>Create a private room code and share it with a friend to play a live match online.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Persona Selector Panel (Hidden by default) -->
+        <div id="ai-selector-panel" class="glass-panel mode-panel hidden animate-fade-in">
+          <div class="panel-header">
+            <button class="back-btn"><i class="fa-solid fa-arrow-left"></i> Back</button>
+            <h2>Choose Your Opponent</h2>
+          </div>
+          <div class="personas-container">
+            <!-- Bot 1 -->
+            <div class="persona-card" data-bot="apprentice">
+              <div class="avatar easy-avatar">P</div>
+              <h3>Pawn Apprentice</h3>
+              <span class="persona-rating">ELO 800</span>
+              <p class="persona-desc">"I'm still learning! Sometimes I forget to protect my pieces, but I love a good game!"</p>
+              <button class="btn btn-primary btn-play-bot">Challenge</button>
+            </div>
+            <!-- Bot 2 -->
+            <div class="persona-card" data-bot="knight">
+              <div class="avatar medium-avatar">K</div>
+              <h3>Knight Errant</h3>
+              <span class="persona-rating">ELO 1200</span>
+              <p class="persona-desc">"To arms! I play aggressively, seeking direct attacks and brave pawn charges. En garde!"</p>
+              <button class="btn btn-primary btn-play-bot">Challenge</button>
+            </div>
+            <!-- Bot 3 -->
+            <div class="persona-card" data-bot="bishop">
+              <div class="avatar hard-avatar">B</div>
+              <h3>Tactical Bishop</h3>
+              <span class="persona-rating">ELO 1500</span>
+              <p class="persona-desc">"A quiet game of chess is a game of patience. I prefer solid structures and long-range checks."</p>
+              <button class="btn btn-primary btn-play-bot">Challenge</button>
+            </div>
+            <!-- Bot 4 -->
+            <div class="persona-card" data-bot="gm">
+              <div class="avatar pro-avatar">G</div>
+              <h3>Grandmaster AI</h3>
+              <span class="persona-rating">ELO 2000</span>
+              <p class="persona-desc">"My computations are absolute. I search deep into the game tree. Good luck, you will need it."</p>
+              <button class="btn btn-primary btn-play-bot">Challenge</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Friend Lobby Panel (Hidden by default) -->
+        <div id="friend-lobby-panel" class="glass-panel mode-panel hidden animate-fade-in">
+          <div class="panel-header">
+            <button class="back-btn"><i class="fa-solid fa-arrow-left"></i> Back</button>
+            <h2>Play with a Friend</h2>
+          </div>
+          
+          <div class="lobby-columns">
+            <div class="lobby-col card-sub">
+              <h3>Create a Room</h3>
+              <p>Generate a unique room code and share it with a friend.</p>
+              <button id="btn-create-room" class="btn btn-primary">Create Room</button>
+              <div id="room-code-display" class="room-code-box hidden">
+                <span id="generated-code">XXXXXX</span>
+                <button id="btn-copy-code" class="copy-btn"><i class="fa-solid fa-copy"></i></button>
+              </div>
+              <p id="room-status" class="lobby-status-text"></p>
+            </div>
+            
+            <div class="lobby-col card-sub">
+              <h3>Join a Room</h3>
+              <p>Enter the code shared by your friend to join their game.</p>
+              <div class="join-input-group">
+                <input type="text" id="join-room-input" placeholder="Enter Room Code" maxlength="6">
+                <button id="btn-join-room" class="btn btn-success">Join Room</button>
+              </div>
+              <p id="join-status" class="lobby-status-text text-danger"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Matchmaking Radar screen (Hidden by default) -->
+        <div id="matchmaking-panel" class="glass-panel matchmaking-overlay hidden">
+          <div class="radar-container">
+            <div class="radar-circle">
+              <div class="radar-line"></div>
+              <i class="fa-solid fa-chess-knight radar-chess-icon"></i>
+            </div>
+            <div class="radar-pulses">
+              <div class="pulse pulse-1"></div>
+              <div class="pulse pulse-2"></div>
+            </div>
+          </div>
+          <h3>Finding Opponent...</h3>
+          <p id="matchmaking-search-details">Searching players near ELO 1200</p>
+          <div class="matchmaking-stats">
+            <span>Time Elapsed: <span id="matchmaking-timer">0s</span></span>
+            <span>Players Online: <span id="online-counter">1,402</span></span>
+          </div>
+          <button id="btn-cancel-matchmaking" class="btn btn-danger">Cancel Match</button>
+        </div>
+
+        <!-- ACTIVE CHESS GAME BOARD INTERFACE -->
+        <div id="game-arena" class="game-arena-layout hidden">
+          <!-- Left side: Chess Board, Clock, Player Headers -->
+          <div class="board-section">
+            <!-- Top Opponent Header -->
+            <div class="player-panel opponent-panel">
+              <div class="player-info">
+                <div class="player-avatar" id="opponent-avatar">AI</div>
+                <div class="player-meta">
+                  <span class="player-name" id="opponent-name">Pawn Apprentice</span>
+                  <span class="player-rating-badge" id="opponent-rating">ELO 800</span>
+                </div>
+              </div>
+              <div class="captured-pieces" id="opponent-captured">
+                <!-- Captured piece icons -->
+              </div>
+              <div class="player-clock" id="opponent-clock">10:00</div>
+            </div>
+
+            <!-- Main Interactive Chess Board Container -->
+            <div class="chess-board-wrapper">
+              <div id="board-container" class="chess-board">
+                <!-- 64 cells generated dynamically by chess-board.js -->
+              </div>
+              
+              <!-- Match Outcome Modal Overlaid on Board -->
+              <div id="game-overlay" class="game-overlay-modal hidden">
+                <div class="overlay-content animate-scale-up">
+                  <div class="overlay-icon" id="overlay-icon"><i class="fa-solid fa-crown text-gold"></i></div>
+                  <h2 id="overlay-title">Victory!</h2>
+                  <p id="overlay-message">Opponent resigned.</p>
+                  <div class="overlay-elo-change hidden" id="overlay-elo-change">
+                    <span>ELO: </span><span id="elo-old">1200</span> <i class="fa-solid fa-arrow-right"></i> <span id="elo-new">1215</span> <span id="elo-diff" class="text-success">(+15)</span>
+                  </div>
+                  <div class="overlay-buttons">
+                    <button id="btn-overlay-close" class="btn btn-primary">Return to Lobby</button>
+                    <button id="btn-overlay-rematch" class="btn btn-success hidden">Rematch</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Player Header -->
+            <div class="player-panel player-self-panel">
+              <div class="player-info">
+                <div class="player-avatar my-avatar" id="player-avatar">YOU</div>
+                <div class="player-meta">
+                  <span class="player-name" id="player-name">Player One</span>
+                  <span class="player-rating-badge" id="player-rating">ELO 1200</span>
+                </div>
+              </div>
+              <div class="captured-pieces" id="player-captured">
+                <!-- Captured piece icons -->
+              </div>
+              <div class="player-clock active" id="player-clock">10:00</div>
+            </div>
+          </div>
+
+          <!-- Right side: Game Logs, Live Chat & Interactive Chess Coach -->
+          <div class="sidebar-section">
+            <!-- Game Controls -->
+            <div class="glass-panel game-controls-box">
+              <button id="btn-game-resign" class="btn btn-danger-outline" title="Resign Match"><i class="fa-solid fa-flag"></i> Resign</button>
+              <button id="btn-game-draw" class="btn btn-info-outline" title="Offer Draw"><i class="fa-solid fa-handshake"></i> Offer Draw</button>
+              <button id="btn-game-undo" class="btn btn-warning-outline" title="Undo Move (Offline)"><i class="fa-solid fa-rotate-left"></i> Undo</button>
+              <button id="btn-game-flip" class="btn btn-secondary-outline" title="Flip Board"><i class="fa-solid fa-arrows-up-down"></i> Flip</button>
+            </div>
+
+            <!-- Interactive Coach Panel -->
+            <div class="glass-panel coach-panel-card">
+              <div class="coach-header">
+                <div class="coach-avatar">
+                  <i class="fa-solid fa-brain"></i>
+                </div>
+                <div class="coach-title-meta">
+                  <h3>Chess Coach</h3>
+                  <span class="coach-status">Ready to assist</span>
+                </div>
+                <label class="switch-toggle" title="Toggle Safety Highlights">
+                  <input type="checkbox" id="coach-safety-toggle" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+              
+              <div class="coach-body">
+                <p class="coach-bubble" id="coach-bubble-msg">
+                  Welcome to Play Arena! Toggle the switch above to see move suggestions and threat warnings. I'll analyze every position for you!
+                </p>
+                <div class="coach-helpers">
+                  <button id="btn-coach-hint" class="btn btn-hint-action"><i class="fa-solid fa-lightbulb"></i> Suggest Best Move</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabs inside sidebar: Moves / Chat -->
+            <div class="glass-panel sidebar-tabs-panel">
+              <div class="sidebar-tabs-header">
+                <button class="sidebar-tab-btn active" data-side-tab="moves">Moves</button>
+                <button class="sidebar-tab-btn" data-side-tab="chat" id="chat-tab-btn">Chat</button>
+              </div>
+              
+              <!-- Moves Log Tab -->
+              <div id="sidebar-tab-moves" class="sidebar-tab-content active">
+                <div class="move-history-container">
+                  <table class="move-history-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>White</th>
+                        <th>Black</th>
+                      </tr>
+                    </thead>
+                    <tbody id="move-log-body">
+                      <!-- Dynamically filled with move notation -->
+                    </tbody>
+                  </table>
+                  <div id="no-moves-message" class="empty-state">No moves played yet.</div>
+                </div>
+              </div>
+
+              <!-- Chat Tab -->
+              <div id="sidebar-tab-chat" class="sidebar-tab-content">
+                <div class="chat-container">
+                  <div class="chat-messages" id="chat-messages-box">
+                    <div class="chat-bubble-sys">Welcome to the game chat lobby. Respect other players!</div>
+                  </div>
+                  
+                  <!-- Canned Messages for quick selection -->
+                  <div class="canned-responses" id="canned-responses-box">
+                    <button class="canned-btn">Hello!</button>
+                    <button class="canned-btn">Good luck!</button>
+                    <button class="canned-btn">Well played.</button>
+                    <button class="canned-btn">Nice move!</button>
+                    <button class="canned-btn">GG!</button>
+                    <button class="canned-btn">Oops, miss-click!</button>
+                  </div>
+                  
+                  <!-- Message Input -->
+                  <div class="chat-input-area">
+                    <input type="text" id="chat-input-field" placeholder="Type a message..." maxlength="100">
+                    <button id="btn-send-chat" class="chat-send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ACADEMY / TUTORIAL VIEW ================= -->
+      <section id="academy-view" class="tab-content">
+        <div class="academy-layout">
+          <!-- Left side: List of Lessons -->
+          <div class="glass-panel lessons-list-card">
+            <h2>Chess Academy</h2>
+            <p class="section-subtitle">Complete lessons to build mastery</p>
+            
+            <div class="lessons-category-section">
+              <h3>Part 1: The Pieces</h3>
+              <div class="lessons-list" id="pieces-lessons-list">
+                <!-- Interactive piece lessons populated dynamically -->
+              </div>
+            </div>
+            
+            <div class="lessons-category-section">
+              <h3>Part 2: Special Rules</h3>
+              <div class="lessons-list" id="special-lessons-list">
+                <!-- Interactive special rules lessons -->
+              </div>
+            </div>
+
+            <div class="lessons-category-section">
+              <h3>Part 3: Basic Checkmates</h3>
+              <div class="lessons-list" id="tactics-lessons-list">
+                <!-- Checkmate drills -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right side: Active Lesson Board & Board Instructions -->
+          <div class="lesson-board-section">
+            <div class="glass-panel active-lesson-card">
+              <div class="lesson-header">
+                <span class="lesson-badge" id="lesson-category-tag">LESSON</span>
+                <h3 id="lesson-title">Loading Lesson...</h3>
+              </div>
+              
+              <div class="lesson-board-wrapper">
+                <div id="lesson-board-container" class="chess-board mini-board">
+                  <!-- Lesson board cells -->
+                </div>
+                
+                <!-- Success Popup -->
+                <div id="lesson-success-overlay" class="game-overlay-modal hidden">
+                  <div class="overlay-content animate-scale-up">
+                    <div class="overlay-icon"><i class="fa-solid fa-graduation-cap text-gold animate-bounce"></i></div>
+                    <h2>Excellent Job!</h2>
+                    <p id="lesson-success-msg">Lesson complete. You are ready for the next level.</p>
+                    <button id="btn-lesson-next" class="btn btn-success">Next Lesson</button>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="lesson-instructions">
+                <p id="lesson-text">
+                  Follow the instructions on the screen to solve the challenge.
+                </p>
+                <div class="drill-instructions-box hidden" id="drill-box">
+                  <span class="instruction-label">Objective:</span>
+                  <span id="drill-instruction">Capture the black pawn in 2 moves.</span>
+                </div>
+              </div>
+
+              <div class="lesson-controls">
+                <button id="btn-lesson-restart" class="btn btn-secondary-outline"><i class="fa-solid fa-rotate-left"></i> Restart</button>
+                <button id="btn-lesson-hint" class="btn btn-hint-action"><i class="fa-solid fa-lightbulb"></i> Hint</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= LEADERBOARD VIEW ================= -->
+      <section id="leaderboard-view" class="tab-content">
+        <div class="glass-panel leaderboard-card animate-fade-in">
+          <div class="leaderboard-header">
+            <h2>Arena Leaderboard</h2>
+            <p class="section-subtitle">Top players in the Academy Ranked system</p>
+          </div>
+          
+          <div class="leaderboard-podium">
+            <!-- 2nd place -->
+            <div class="podium-spot second">
+              <div class="podium-rank">2</div>
+              <div class="podium-avatar">B</div>
+              <div class="podium-name">Tactical Bishop</div>
+              <div class="podium-elo">1,500 ELO</div>
+            </div>
+            
+            <!-- 1st place -->
+            <div class="podium-spot first">
+              <div class="podium-crown"><i class="fa-solid fa-crown text-gold"></i></div>
+              <div class="podium-rank">1</div>
+              <div class="podium-avatar">G</div>
+              <div class="podium-name">Grandmaster AI</div>
+              <div class="podium-elo">2,000 ELO</div>
+            </div>
+            
+            <!-- 3rd place -->
+            <div class="podium-spot third">
+              <div class="podium-rank">3</div>
+              <div class="podium-avatar">K</div>
+              <div class="podium-name">Knight Errant</div>
+              <div class="podium-elo">1,200 ELO</div>
+            </div>
+          </div>
+
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Player</th>
+                <th>Status</th>
+                <th>League</th>
+                <th>ELO Rating</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body">
+              <!-- Dynamically populated leaderboard lines -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= PLAYER PROFILE VIEW ================= -->
+      <section id="profile-view" class="tab-content">
+        <div class="profile-layout">
+          <!-- Left Col: Profile Stats Card -->
+          <div class="glass-panel profile-card animate-fade-in">
+            <div class="profile-header-main">
+              <div class="profile-big-avatar" id="profile-big-avatar-img">YOU</div>
+              <h2 id="profile-name-display">Player One</h2>
+              <span id="profile-rank-badge" class="rank-badge bronze">Bronze III</span>
+            </div>
+            
+            <div class="profile-stats-grid">
+              <div class="stat-card">
+                <span class="stat-num" id="profile-stat-elo">1200</span>
+                <span class="stat-lbl">Rating ELO</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-num" id="profile-stat-winrate">0%</span>
+                <span class="stat-lbl">Win Rate</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-num" id="profile-stat-games">0</span>
+                <span class="stat-lbl">Matches</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-num" id="profile-stat-lessons">0/10</span>
+                <span class="stat-lbl">Lessons Cleared</span>
+              </div>
+            </div>
+            
+            <div class="edit-profile-box">
+              <h3>Customize Profile</h3>
+              <div class="input-row">
+                <input type="text" id="profile-name-input" value="Player One" placeholder="Set display name" maxlength="15">
+                <button id="btn-save-profile" class="btn btn-primary">Save</button>
+              </div>
+              <div class="avatar-row">
+                <span class="avatar-option selected" data-avatar="👑">👑</span>
+                <span class="avatar-option" data-avatar="🦊">🦊</span>
+                <span class="avatar-option" data-avatar="🧙‍♂️">🧙‍♂️</span>
+                <span class="avatar-option" data-avatar="🚀">🚀</span>
+                <span class="avatar-option" data-avatar="👻">👻</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Col: Career Achievements -->
+          <div class="glass-panel profile-achievements animate-fade-in">
+            <h2>Achievements</h2>
+            <p class="section-subtitle">Earn badges by completing challenges</p>
+            
+            <div class="achievements-list">
+              <!-- Achievement Item 1 -->
+              <div class="achievement-item locked" id="ach-lesson-1">
+                <div class="achievement-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                <div class="achievement-info">
+                  <h4>First Steps</h4>
+                  <p>Complete your first Academy lesson.</p>
+                </div>
+                <div class="achievement-status">Locked</div>
+              </div>
+              
+              <!-- Achievement Item 2 -->
+              <div class="achievement-item locked" id="ach-win-ai">
+                <div class="achievement-icon"><i class="fa-solid fa-robot"></i></div>
+                <div class="achievement-info">
+                  <h4>Bot Basher</h4>
+                  <p>Defeat any AI opponent in single player.</p>
+                </div>
+                <div class="achievement-status">Locked</div>
+              </div>
+              
+              <!-- Achievement Item 3 -->
+              <div class="achievement-item locked" id="ach-ranked-win">
+                <div class="achievement-icon"><i class="fa-solid fa-bolt"></i></div>
+                <div class="achievement-info">
+                  <h4>Competitive Edge</h4>
+                  <p>Win a Ranked Matchmaking game.</p>
+                </div>
+                <div class="achievement-status">Locked</div>
+              </div>
+
+              <!-- Achievement Item 4 -->
+              <div class="achievement-item locked" id="ach-gm-defeat">
+                <div class="achievement-icon"><i class="fa-solid fa-trophy"></i></div>
+                <div class="achievement-info">
+                  <h4>Giant Slayer</h4>
+                  <p>Defeat the Grandmaster AI.</p>
+                </div>
+                <div class="achievement-status">Locked</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Custom Modal Dialog (Confirm/Alert replacement) -->
+  <div id="custom-modal" class="game-overlay-modal hidden">
+    <div class="overlay-content animate-scale-up">
+      <div class="overlay-icon" id="custom-modal-icon"><i class="fa-solid fa-circle-question text-gold"></i></div>
+      <h2 id="custom-modal-title">Confirm Action</h2>
+      <p id="custom-modal-message">Are you sure you want to proceed?</p>
+      <div class="overlay-buttons" id="custom-modal-buttons">
+        <button id="btn-custom-confirm" class="btn btn-danger">Yes</button>
+        <button id="btn-custom-cancel" class="btn btn-secondary-outline">No</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Pawn Promotion Selector Overlay -->
+  <div id="promotion-overlay" class="game-overlay-modal hidden">
+    <div class="overlay-content animate-scale-up">
+      <div class="overlay-icon"><i class="fa-solid fa-chess-queen text-gold"></i></div>
+      <h2>Pawn Promotion</h2>
+      <p>Choose a piece to promote your pawn to:</p>
+      <div class="overlay-buttons">
+        <button class="btn btn-primary promo-opt-btn" data-promo="q">♛ Queen</button>
+        <button class="btn btn-secondary-outline promo-opt-btn" data-promo="r">♜ Rook</button>
+        <button class="btn btn-secondary-outline promo-opt-btn" data-promo="b">♝ Bishop</button>
+        <button class="btn btn-secondary-outline promo-opt-btn" data-promo="n">♞ Knight</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Javascript Modules -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
